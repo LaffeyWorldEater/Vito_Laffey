@@ -42,6 +42,28 @@
     </aside>
   </div>
 
-  <footer>PhotoChat</footer>
+  
+  <script>
+  const raw = localStorage.getItem('pc_user');
+  if (!raw) {
+    location.replace('reg.html#login');
+  } else {
+    try {
+      const u = JSON.parse(raw);
+      document.getElementById('user-name').textContent = u.username || '—';
+      document.getElementById('user-email').textContent = u.email || '—';
+    } catch {
+      location.replace('reg.html#login');
+    }
+  }
+
+  // Выход
+  document.querySelectorAll('a[href="reg.html"]').forEach(a => {
+    if (a.textContent.trim() === 'Выйти') {
+      a.addEventListener('click', () => localStorage.removeItem('pc_user'));
+    }
+  });
+</script>
 </body>
+  <footer>PhotoChat</footer>
 </html>
