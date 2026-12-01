@@ -18,7 +18,7 @@
 
 
 
-    <form class="auth-form" id="form-register" action="#" method="post" onsubmit="event.preventDefault(); register();">
+    <form class="auth-form" id="form-register" onsubmit="event.preventDefault(); register();">
       <label for="username">Имя пользователя:</label>
       <input type="text" id="username" name="username" placeholder="Введите имя" required>
 
@@ -32,7 +32,7 @@
     </form>
 
     <!-- Форма входа -->
-    <form class="auth-form" id="form-login" action="#" method="post" hidden onsubmit="event.preventDefault(); login();">
+    <form class="auth-form" id="form-login" hidden onsubmit="event.preventDefault(); login();">
       <label for="login-user">Почта или имя:</label>
       <input type="text" id="login-user" name="login" placeholder="Введите почту или имя" required>
 
@@ -41,6 +41,8 @@
 
       <button type="submit">Войти</button>
     </form>
+
+    <pre id="result"></pre>
   </div>
 
   <div id="bokove_paneli">
@@ -63,34 +65,50 @@
     const API = "https://d1-get-started.jajobinks480.workers.dev";
 
     function show(data) {
-      document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+      const el = document.getElementById('result');
+      if (el) el.textContent = JSON.stringify(data, null, 2);
+      console.log(data);
     }
 
     async function register() {
-      const res = await fetch(API + "/api/register", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          username: document.getElementById('reg-name').value,
-          email: document.getElementById('reg-email').value,
-          password: document.getElementById('reg-pass').value
-        })
-      });
-      const data = await res.json();
-      show(data);
+      try {
+        const res = await fetch(API + "/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            username: document.getElementById('username').value,
+            email:    document.getElementById('gmail').value,
+            password: document.getElementById('password').value
+          })
+        });
+        const text = await res.text();
+        let data;
+        try { data = text ? JSON.parse(text) : null; }
+        catch { data = { raw: text }; }
+        show({ status: res.status, ok: res.ok, data });
+      } catch (e) {
+        show({ error: e.message });
+      }
     }
 
     async function login() {
-      const res = await fetch(API + "/api/login", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          login: document.getElementById('log-name').value,
-          password: document.getElementById('log-pass').value
-        })
-      });
-      const data = await res.json();
-      show(data);
+      try {
+        const res = await fetch(API + "/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            login:    document.getElementById('login-user').value,
+            password: document.getElementById('login-password').value
+          })
+        });
+        const text = await res.text();
+        let data;
+        try { data = text ? JSON.parse(text) : null; }
+        catch { data = { raw: text }; }
+        show({ status: res.status, ok: res.ok, data });
+      } catch (e) {
+        show({ error: e.message });
+      }
     }
   </script>
 </body>
