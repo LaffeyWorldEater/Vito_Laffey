@@ -25,7 +25,7 @@
     <h2>Действия</h2>
     <ul>
       <li><a href="index.html">На главную</a></li>
-      <li><a href="reg.html">Выйти</a></li>
+      <li><a href="reg.html" class="logout">Выйти</a></li>
     </ul>
   </div>
 
@@ -37,33 +37,56 @@
     </aside>
     <aside class="sidebar-right">
       <ul>
-        <li><a href="reg.html">Выйти</a></li>
+        <li><a href="reg.html" class="logout">Выйти</a></li>
       </ul>
     </aside>
   </div>
 
-  
-  <script>
-  const raw = localStorage.getItem('pc_user');
-  if (!raw) {
-    location.replace('reg.html#login');
-  } else {
-    try {
-      const u = JSON.parse(raw);
-      document.getElementById('user-name').textContent = u.username || '—';
-      document.getElementById('user-email').textContent = u.email || '—';
-    } catch {
-      location.replace('reg.html#login');
-    }
-  }
-
-  // Выход
-  document.querySelectorAll('a[href="reg.html"]').forEach(a => {
-    if (a.textContent.trim() === 'Выйти') {
-      a.addEventListener('click', () => localStorage.removeItem('pc_user'));
-    }
-  });
-</script>
-</body>
   <footer>PhotoChat</footer>
+
+  <script>
+    (function () {
+      const USER_KEY  = 'user';   // так пишет reg.html
+      const TOKEN_KEY = 'token';  // так пишет reg.html
+
+      // Защита от неавторизованных
+      const raw = localStorage.getItem(USER_KEY);
+      if (!raw) {
+        location.replace('reg.html#login');
+        return;
+      }
+
+      let user;
+      try {
+        user = JSON.parse(raw);
+      } catch {
+        localStorage.removeItem(USER_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+        location.replace('reg.html#login');
+        return;
+      }
+
+      if (!user || (!user.username && !user.email)) {
+        localStorage.removeItem(USER_KEY);
+        localStorage.removeItem(TOKEN_KEY);
+        location.replace('reg.html#login');
+        return;
+      }
+
+      // Показ данных
+      const nameEl  = document.getElementById('user-name');
+      const emailEl = document.getElementById('user-email');
+      if (nameEl)  nameEl.textContent  = user.username || '—';
+      if (emailEl) emailEl.textContent = user.email    || '—';
+
+      // Выход: чистим оба ключа
+      document.querySelectorAll('a.logout').forEach(a => {
+        a.addEventListener('click', () => {
+          localStorage.removeItem(USER_KEY);
+          localStorage.removeItem(TOKEN_KEY);
+        });
+      });
+    })();
+  </script>
+</body>
 </html>
