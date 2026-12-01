@@ -18,7 +18,7 @@
 
 
 
-    <form class="auth-form" id="form-register" onsubmit="event.preventDefault(); register();">
+    <form class="auth-form" id="form-register" onsubmit="event.preventDefault(); doRegister();">
       <label for="username">Имя пользователя:</label>
       <input type="text" id="username" name="username" placeholder="Введите имя" required>
 
@@ -32,7 +32,7 @@
     </form>
 
     <!-- Форма входа -->
-    <form class="auth-form" id="form-login" hidden onsubmit="event.preventDefault(); login();">
+    <form class="auth-form" id="form-login" hidden onsubmit="event.preventDefault(); doLogin();">
       <label for="login-user">Почта или имя:</label>
       <input type="text" id="login-user" name="login" placeholder="Введите почту или имя" required>
 
@@ -70,7 +70,7 @@
       console.log(data);
     }
 
-    async function register() {
+    async function doRegister() {
       try {
         const res = await fetch(API + "/api/register", {
           method: "POST",
@@ -91,7 +91,7 @@
       }
     }
 
-    async function login() {
+    async function doLogin() {
       try {
         const res = await fetch(API + "/api/login", {
           method: "POST",
