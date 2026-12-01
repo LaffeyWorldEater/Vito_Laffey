@@ -61,55 +61,71 @@
   <footer>PhotoChat</footer>
 
   <script>
-    // Твой URL, который мы только что проверили!
-    const API = "https://d1-get-started.jajobinks480.workers.dev";
+  const API = "https://d1-get-started.jajobinks480.workers.dev";
 
-    function show(data) {
-      const el = document.getElementById('result');
-      if (el) el.textContent = JSON.stringify(data, null, 2);
-      console.log(data);
-    }
+  function show(data) {
+    const el = document.getElementById('result');
+    if (el) el.textContent = JSON.stringify(data, null, 2);
+    console.log(data);
+  }
 
-    async function doRegister() {
-      try {
-        const res = await fetch(API + "/api/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: document.getElementById('username').value,
-            email:    document.getElementById('gmail').value,
-            password: document.getElementById('password').value
-          })
-        });
-        const text = await res.text();
-        let data;
-        try { data = text ? JSON.parse(text) : null; }
-        catch { data = { raw: text }; }
-        show({ status: res.status, ok: res.ok, data });
-      } catch (e) {
-        show({ error: e.message });
+  async function doRegister() {
+    try {
+      const res = await fetch(API + "/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById('username').value,
+          email:    document.getElementById('gmail').value,
+          password: document.getElementById('password').value
+        })
+      });
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : null; }
+      catch { data = { raw: text }; }
+
+      if (res.ok) {
+        // регистрация успешна — можно сразу пустить в кабинет
+        localStorage.setItem('user', JSON.stringify(data.user || data));
+        window.location.href = "account.html";
+        return;
       }
-    }
 
-    async function doLogin() {
-      try {
-        const res = await fetch(API + "/api/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            login:    document.getElementById('login-user').value,
-            password: document.getElementById('login-password').value
-          })
-        });
-        const text = await res.text();
-        let data;
-        try { data = text ? JSON.parse(text) : null; }
-        catch { data = { raw: text }; }
-        show({ status: res.status, ok: res.ok, data });
-      } catch (e) {
-        show({ error: e.message });
-      }
+      show({ status: res.status, ok: res.ok, data });
+    } catch (e) {
+      show({ error: e.message });
     }
-  </script>
+  }
+
+  async function doLogin() {
+    try {
+      const res = await fetch(API + "/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          login:    document.getElementById('login-user').value,
+          password: document.getElementById('login-password').value
+        })
+      });
+      const text = await res.text();
+      let data;
+      try { data = text ? JSON.parse(text) : null; }
+      catch { data = { raw: text }; }
+
+      if (res.ok) {
+        // вход успешен — сохраняем пользователя/токен и уходим в кабинет
+        localStorage.setItem('user', JSON.stringify(data.user || data));
+        if (data.token) localStorage.setItem('token', data.token);
+        window.location.href = "account.html";
+        return;
+      }
+
+      show({ status: res.status, ok: res.ok, data });
+    } catch (e) {
+      show({ error: e.message });
+    }
+  }
+</script>
 </body>
 </html>
