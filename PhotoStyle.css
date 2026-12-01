@@ -48,6 +48,11 @@ body {
   margin-bottom: 10px;
 }
 
+/* NEW: акцент для <strong> внутри основного блока */
+.Sdvig1 strong {
+  color: #4b56a8;
+}
+
 .Sdvig1 ul {
   list-style: none;
   padding-left: 0;
@@ -70,6 +75,19 @@ body {
   height: 8px;
   border-radius: 50%;
   background: linear-gradient(135deg, #8b93f8, #6ec6e0);
+}
+
+/* NEW: ссылки внутри основного блока */
+.Sdvig1 a {
+  color: #5b6ee1;
+  font-weight: 500;
+  text-decoration: none;
+  transition: color 0.2s ease;
+}
+
+.Sdvig1 a:hover {
+  color: #3f4bce;
+  text-decoration: underline;
 }
 
 /* --- Боковые панели --- */
@@ -157,6 +175,7 @@ footer {
   #bokove_paneli { flex-direction: column; }
   .sidebar-left, .sidebar-right { width: 100%; }
 }
+
 /* --- Формы авторизации и табы --- */
 .auth-tabs {
   display: flex;
@@ -234,4 +253,11 @@ footer {
 
 .auth-form button:active {
   transform: translateY(1px);
+}
+
+/* NEW: фокус с клавиатуры для кнопок и табов — доступность */
+.auth-tab:focus-visible,
+.auth-form button:focus-visible {
+  outline: 2px solid #7c8cf8;
+  outline-offset: 2px;
 }
