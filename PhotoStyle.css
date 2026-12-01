@@ -1,159 +1,78 @@
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-}
-
-body {
-  font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 45%, #ecfeff 100%);
-  background-attachment: fixed;
-  color: #2f3a4a;
-  min-height: 100vh;
-  padding: 32px 20px;
-  line-height: 1.65;
-  -webkit-font-smoothing: antialiased;
-}
-
-/* --- Основной блок --- */
-.Sdvig1 {
-  background: #ffffff;
-  border-radius: 20px;
-  padding: 36px 40px;
-  max-width: 900px;
-  margin: 0 auto 28px;
-  border: 1px solid rgba(99, 102, 241, 0.12);
-  box-shadow: 0 10px 30px rgba(99, 102, 241, 0.10);
-}
-
-.Sdvig1 h1 {
-  color: #4b56a8;
-  font-size: 28px;
-  line-height: 1.35;
-  font-weight: 700;
-  margin-bottom: 18px;
-  letter-spacing: 0.2px;
-}
-
-.Sdvig1 h2 {
-  color: #4b56a8;
-  font-size: 21px;
-  font-weight: 600;
-  margin-top: 26px;
-  margin-bottom: 10px;
-}
-
-.Sdvig1 p {
-  color: #55607a;
-  margin-bottom: 10px;
-}
-
-.Sdvig1 ul {
-  list-style: none;
-  padding-left: 0;
-  margin-bottom: 6px;
-  color: #55607a;
-}
-
-.Sdvig1 ul li {
-  position: relative;
-  padding-left: 22px;
-  margin-bottom: 6px;
-}
-
-.Sdvig1 ul li::before {
-  content: "";
-  position: absolute;
-  left: 6px;
-  top: 0.7em;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #8b93f8, #6ec6e0);
-}
-
-/* --- Боковые панели --- */
-#bokove_paneli {
+/* --- Формы авторизации и табы --- */
+.auth-tabs {
   display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 24px;
-  max-width: 900px;
-  margin: 0 auto;
-  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 22px;
 }
 
-.sidebar-left,
-.sidebar-right {
-  background: #ffffff;
-  border-radius: 18px;
-  padding: 20px 22px;
-  min-width: 230px;
-  border: 1px solid rgba(99, 102, 241, 0.12);
-  box-shadow: 0 8px 22px rgba(99, 102, 241, 0.08);
-}
-
-.sidebar-left ul,
-.sidebar-right ul {
-  list-style: none;
-}
-
-.sidebar-left li,
-.sidebar-right li {
-  margin-bottom: 6px;
-}
-
-.sidebar-left li:last-child,
-.sidebar-right li:last-child {
-  margin-bottom: 0;
-}
-
-.sidebar-left a,
-.sidebar-right a {
-  display: block;
-  padding: 9px 12px;
+.auth-tab {
+  flex: 1;
+  padding: 12px 16px;
+  border: 1px solid rgba(99, 102, 241, 0.2);
+  background: #f5f6ff;
   color: #5b6ee1;
-  font-weight: 500;
-  text-decoration: none;
-  border-radius: 10px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
   transition: background 0.2s ease, color 0.2s ease;
 }
 
-.sidebar-left a:hover,
-.sidebar-right a:hover {
-  color: #3f4bce;
-  background: #eef2ff;
-}
-
-/* Правая панель — акцентные кнопки */
-.sidebar-right a {
-  text-align: center;
-}
-
-.sidebar-right a[href="reg.html"] {
+.auth-tab.active {
   background: linear-gradient(135deg, #7c8cf8, #6ec6e0);
   color: #ffffff;
+  border-color: transparent;
 }
 
-.sidebar-right a[href="reg.html"]:hover {
-  background: linear-gradient(135deg, #6b7cf5, #5bbad8);
+.auth-form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.auth-form label {
+  font-weight: 600;
+  color: #4b56a8;
+  margin-top: 10px;
+  font-size: 15px;
+}
+
+.auth-form input {
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid rgba(99, 102, 241, 0.25);
+  background: #fbfbff;
+  font-size: 15px;
+  color: #2f3a4a;
+  font-family: inherit;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.auth-form input:focus {
+  outline: none;
+  border-color: #7c8cf8;
+  box-shadow: 0 0 0 4px rgba(124, 140, 248, 0.15);
+}
+
+.auth-form button {
+  margin-top: 18px;
+  padding: 13px 20px;
+  border: none;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #7c8cf8, #6ec6e0);
   color: #ffffff;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: inherit;
+  transition: background 0.2s ease, transform 0.05s ease;
 }
 
-/* --- Подвал --- */
-footer {
-  text-align: center;
-  margin-top: 30px;
-  padding: 16px;
-  color: #8891a8;
-  font-size: 14px;
-  letter-spacing: 1px;
+.auth-form button:hover {
+  background: linear-gradient(135deg, #6b7cf5, #5bbad8);
 }
 
-/* --- Адаптив --- */
-@media (max-width: 640px) {
-  .Sdvig1 { padding: 26px 22px; }
-  .Sdvig1 h1 { font-size: 22px; }
-  #bokove_paneli { flex-direction: column; }
-  .sidebar-left, .sidebar-right { width: 100%; }
+.auth-form button:active {
+  transform: translateY(1px);
 }
