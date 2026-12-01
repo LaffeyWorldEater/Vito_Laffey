@@ -16,8 +16,9 @@
       <button type="button" class="auth-tab" data-tab="login">Войти</button>
     </div>
 
-    <!-- Форма регистрации -->
-    <form class="auth-form" id="form-register" action="#" method="post">
+
+
+    <form class="auth-form" id="form-register" action="#" method="post" onsubmit="event.preventDefault(); register();>
       <label for="username">Имя пользователя:</label>
       <input type="text" id="username" name="username" placeholder="Введите имя" required>
 
@@ -31,7 +32,7 @@
     </form>
 
     <!-- Форма входа -->
-    <form class="auth-form" id="form-login" action="#" method="post" hidden>
+    <form class="auth-form" id="form-login" action="#" method="post" hidden onsubmit="event.preventDefault(); register();>
       <label for="login-user">Почта или имя:</label>
       <input type="text" id="login-user" name="login" placeholder="Введите почту или имя" required>
 
