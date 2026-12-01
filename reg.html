@@ -4,49 +4,75 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>PhotoChat</title>
+  <title>PhotoChat — регистрация и вход</title>
   <link rel="stylesheet" href="PhotoStyle.css">
-  <link rel="">
 </head>
 <body>
-    <div class="Sdvig1">
-    <h1>PhotoChat - регистрация.</h1>
-    <form>
-        <ul>
-        <label for="username">Имя пользователя:</label>
-        <input type="text" id="username" name="username" placeholder="Введите имя" required>
-        </ul>
-        
-        <ul>
-        <label for="gmail">Почта:</label>
-        <input type="text" id="gmail" name="gmail" placeholder="Ваша почта" required>
-        </ul>
+  <div class="Sdvig1">
+    <h1>PhotoChat — регистрация и вход.</h1>
 
-        <ul>
-        <label for="password">Создать пароль:</label>
-        <input type="text" id="password" name="password" minlength="8" placeholder="Пароль" required>
-        </ul>
-        <ul>
-        <button type="submit">Создать</button>
-        </ul>
+    <div class="auth-tabs">
+      <button type="button" class="auth-tab active" data-tab="register">Регистрация</button>
+      <button type="button" class="auth-tab" data-tab="login">Войти</button>
+    </div>
+
+    <!-- Форма регистрации -->
+    <form class="auth-form" id="form-register" action="#" method="post">
+      <label for="username">Имя пользователя:</label>
+      <input type="text" id="username" name="username" placeholder="Введите имя" required>
+
+      <label for="gmail">Почта:</label>
+      <input type="email" id="gmail" name="gmail" placeholder="Ваша почта" required>
+
+      <label for="password">Создать пароль:</label>
+      <input type="password" id="password" name="password" minlength="8" placeholder="Пароль (мин. 8 символов)" required>
+
+      <button type="submit">Создать аккаунт</button>
     </form>
 
+    <!-- Форма входа -->
+    <form class="auth-form" id="form-login" action="#" method="post" hidden>
+      <label for="login-user">Почта или имя:</label>
+      <input type="text" id="login-user" name="login" placeholder="Введите почту или имя" required>
 
-    </div>
-    <div id="bokove_paneli">
+      <label for="login-password">Пароль:</label>
+      <input type="password" id="login-password" name="password" placeholder="Пароль" required>
+
+      <button type="submit">Войти</button>
+    </form>
+  </div>
+
+  <div id="bokove_paneli">
     <aside class="sidebar-left">
-        <ul>
-            <a href="index.html">Главная</a>
-        </ul>
+      <ul>
+        <li><a href="index.html">Главная</a></li>
+      </ul>
     </aside>
     <aside class="sidebar-right">
-        <ul>
-            <a href="singup.html">Войти</a>
-        </ul>
+      <ul>
+        <li><a href="account.html">Личный кабинет</a></li>
+      </ul>
     </aside>
-    </div>
+  </div>
+
+  <footer>PhotoChat</footer>
+
+  <script>
+    const tabs = document.querySelectorAll('.auth-tab');
+    const forms = {
+      register: document.getElementById('form-register'),
+      login: document.getElementById('form-login'),
+    };
+
+    function activate(tabName) {
+      tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
+      Object.entries(forms).forEach(([name, f]) => { f.hidden = (name !== tabName); });
+    }
+
+    tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.tab)));
+
+    // Если пришли по ссылке reg.html#login — сразу открыть вкладку «Войти»
+    if (location.hash === '#login') activate('login');
+  </script>
 </body>
-<footer>
-    PhotoChat
-</footer>
 </html>
