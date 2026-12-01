@@ -58,78 +58,39 @@
   <footer>PhotoChat</footer>
 
   <script>
-  // ===== Адрес вашего Worker'а =====
-  // Если Worker развёрнут, замените на реальный URL вида:
-  //   https://d1-get-started.<ваш-сабдомен>.workers.dev
-  const API = 'https://d1-get-started.jajobinks480.workers.dev/';
+    // Твой URL, который мы только что проверили!
+    const API = "https://d1-get-started.jajobinks480.workers.dev";
 
-  // Переключение вкладок (как было)
-  const tabs = document.querySelectorAll('.auth-tab');
-  const forms = {
-    register: document.getElementById('form-register'),
-    login: document.getElementById('form-login'),
-  };
+    function show(data) {
+      document.getElementById('result').textContent = JSON.stringify(data, null, 2);
+    }
 
-  function activate(tabName) {
-    tabs.forEach(t => t.classList.toggle('active', t.dataset.tab === tabName));
-    Object.entries(forms).forEach(([name, f]) => { f.hidden = (name !== tabName); });
-  }
-
-  tabs.forEach(tab => tab.addEventListener('click', () => activate(tab.dataset.tab)));
-  if (location.hash === '#login') activate('login');
-
-  // ===== Регистрация =====
-  document.getElementById('form-register').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const username = document.getElementById('username').value.trim();
-    const email    = document.getElementById('gmail').value.trim();
-    const password = document.getElementById('password').value;
-
-    try {
-      const res = await fetch(`${API}/api/register`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ username, email, password }),
+    async function register() {
+      const res = await fetch(API + "/api/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          username: document.getElementById('reg-name').value,
+          email: document.getElementById('reg-email').value,
+          password: document.getElementById('reg-pass').value
+        })
       });
       const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || 'Ошибка регистрации');
-        return;
-      }
-      alert(`Готово! Аккаунт "${data.user.username}" создан.`);
-      // Временно сохраняем в localStorage — потом заменим на куки/сессии
-      localStorage.setItem('pc_user', JSON.stringify(data.user));
-      location.href = 'account.html';
-    } catch (err) {
-      alert('Не удалось связаться с сервером: ' + err);
+      show(data);
     }
-  });
 
-  // ===== Вход =====
-  document.getElementById('form-login').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const login    = document.getElementById('login-user').value.trim();
-    const password = document.getElementById('login-password').value;
-
-    try {
-      const res = await fetch(`${API}/api/login`, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ login, password }),
+    async function login() {
+      const res = await fetch(API + "/api/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          login: document.getElementById('log-name').value,
+          password: document.getElementById('log-pass').value
+        })
       });
       const data = await res.json();
-
-      if (!res.ok) {
-        alert(data.error || 'Неверный логин или пароль');
-        return;
-      }
-      localStorage.setItem('pc_user', JSON.stringify(data.user));
-      location.href = 'account.html';
-    } catch (err) {
-      alert('Не удалось связаться с сервером: ' + err);
+      show(data);
     }
-  });
-</script>
+  </script>
 </body>
 </html>
