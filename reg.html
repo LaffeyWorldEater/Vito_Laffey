@@ -70,58 +70,84 @@
     }
 
     async function doRegister() {
-      try {
-        const res = await fetch(API + "/api/register", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            username: document.getElementById('username').value,
-            email:    document.getElementById('gmail').value,
-            password: document.getElementById('password').value
-          })
-        });
-        const text = await res.text();
-        let data;
-        try { data = text ? JSON.parse(text) : null; }
-        catch { data = { raw: text }; }
+  try {
+    const res = await fetch(API + "/api/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        username: document.getElementById('username').value,
+        email:    document.getElementById('gmail').value,
+        password: document.getElementById('password').value
+      })
+    });
+    const text = await res.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; }
+    catch { data = { raw: text }; }
 
-        if (res.ok) {
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user || data));
-          if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
-          window.location.href = "account.html";
-          return;
+    if (res.ok) {
+      const u = data.user || data;
+      localStorage.setItem(USER_KEY, JSON.stringify(u));
+      if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
+
+      // Заносим в локальный реестр для списка в чате
+      try {
+        const regKey = 'photo_chat_users';
+        const reg = JSON.parse(localStorage.getItem(regKey) || '[]');
+        const k = String(u.email || u.username || '').toLowerCase().trim();
+        if (k && !reg.some(x => String(x.email || x.username || '').toLowerCase().trim() === k)) {
+          reg.push({ username: u.username || '', email: u.email || '' });
+          localStorage.setItem(regKey, JSON.stringify(reg));
         }
-        show({ status: res.status, ok: res.ok, data });
-      } catch (e) {
-        show({ error: e.message });
-      }
+      } catch { /* ignore */ }
+
+      window.location.href = "account.html";
+      return;
+    }
+    show({ status: res.status, ok: res.ok, data });
+  } catch (e) {
+    show({ error: e.message });
+  }
     }
 
     async function doLogin() {
-      try {
-        const res = await fetch(API + "/api/login", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            login:    document.getElementById('login-user').value,
-            password: document.getElementById('login-password').value
-          })
-        });
-        const text = await res.text();
-        let data;
-        try { data = text ? JSON.parse(text) : null; }
-        catch { data = { raw: text }; }
+  try {
+    const res = await fetch(API + "/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        login:    document.getElementById('login-user').value,
+        password: document.getElementById('login-password').value
+      })
+    });
+    const text = await res.text();
+    let data;
+    try { data = text ? JSON.parse(text) : null; }
+    catch { data = { raw: text }; }
 
-        if (res.ok) {
-          localStorage.setItem(USER_KEY, JSON.stringify(data.user || data));
-          if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
-          window.location.href = "account.html";
-          return;
+    if (res.ok) {
+      const u = data.user || data;
+      localStorage.setItem(USER_KEY, JSON.stringify(u));
+      if (data.token) localStorage.setItem(TOKEN_KEY, data.token);
+
+      // Заносим в локальный реестр для списка в чате
+      try {
+        const regKey = 'photo_chat_users';
+        const reg = JSON.parse(localStorage.getItem(regKey) || '[]');
+        const k = String(u.email || u.username || '').toLowerCase().trim();
+        if (k && !reg.some(x => String(x.email || x.username || '').toLowerCase().trim() === k)) {
+          reg.push({ username: u.username || '', email: u.email || '' });
+          localStorage.setItem(regKey, JSON.stringify(reg));
         }
-        show({ status: res.status, ok: res.ok, data });
-      } catch (e) {
-        show({ error: e.message });
-      }
+      } catch { /* ignore */ }
+
+      window.location.href = "account.html";
+      return;
+    }
+    show({ status: res.status, ok: res.ok, data });
+  } catch (e) {
+    show({ error: e.message });
+  }
     }
 
     // Переключение вкладок + открытие "Войти" по reg.html#login
