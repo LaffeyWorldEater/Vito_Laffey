@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PhotoChat — Облачное хранилище</title>
     <style>
+        /* ===== ВАШИ СТИЛИ ===== */
         * {
             box-sizing: border-box;
             margin: 0;
@@ -75,29 +76,7 @@
             letter-spacing: 1px;
         }
 
-        .auth-form button {
-            margin-top: 18px;
-            padding: 13px 20px;
-            border: none;
-            border-radius: 12px;
-            background: linear-gradient(135deg, #7c8cf8, #6ec6e0);
-            color: #ffffff;
-            font-size: 15px;
-            font-weight: 600;
-            cursor: pointer;
-            font-family: inherit;
-            transition: background 0.2s ease, transform 0.05s ease;
-        }
-
-        .auth-form button:hover {
-            background: linear-gradient(135deg, #6b7cf5, #5bbad8);
-        }
-
-        .auth-form button:active {
-            transform: translateY(1px);
-        }
-
-        
+        /* ===== СТИЛИ ХРАНИЛИЩА ===== */
         .storage-header {
             display: flex;
             justify-content: space-between;
@@ -113,7 +92,7 @@
             text-align: center;
             cursor: pointer;
             transition: all 0.3s ease;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
 
         .upload-zone:hover, .upload-zone.dragover {
@@ -136,6 +115,24 @@
             display: block;
             color: #8891a8;
             margin-top: 6px;
+            font-size: 12px;
+        }
+
+        .progress-container {
+            width: 100%;
+            background: #e0e7ff;
+            border-radius: 10px;
+            height: 10px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .progress-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #7c8cf8, #6ec6e0);
+            border-radius: 10px;
+            width: 0%;
+            transition: width 0.3s;
         }
 
         .file-list {
@@ -187,19 +184,13 @@
             color: #5b6ee1;
             text-decoration: none;
             transition: background 0.2s;
+            border: none;
+            cursor: pointer;
         }
 
         .file-actions a:hover {
             background: #e0e7ff;
             text-decoration: none;
-        }
-
-        .progress-text {
-            text-align: center;
-            color: #5b6ee1;
-            font-weight: 600;
-            margin-bottom: 20px;
-            display: none;
         }
     </style>
 </head>
@@ -211,150 +202,173 @@
             <a href="account.html">← В личный кабинет</a>
         </div>
 
-        <p>Здесь вы можете загружать файлы и получать прямые ссылки на них. Файлы хранятся на защищенных серверах (Catbox.moe).</p>
+        <p>Безопасное хранилище на базе Cloud.ru. Файлы загружаются напрямую в облако.</p>
 
-        <!-- Скрытый инпут для выбора файла -->
         <input type="file" id="fileInput" style="display: none;">
         
-        <!-- Зона загрузки -->
         <div class="upload-zone" id="uploadZone">
             <div class="icon">☁️</div>
             <p>Нажмите сюда или перетащите файл</p>
-            <small>Максимальный размер: 200 МБ (постоянно) / до 1 ГБ (временно)</small>
+            <small>Максимальный размер файла: 50 МБ</small>
         </div>
 
-        <!-- Индикатор процесса -->
-        <div class="progress-text" id="progressText">Загрузка файла, пожалуйста подождите...</div>
+        <div class="progress-container" id="progressContainer">
+            <div class="progress-bar" id="progressBar"></div>
+        </div>
 
-        <h2>Мои файлы</h2>
+        <h2>Ваши файлы</h2>
         <ul class="file-list" id="fileList">
-            <li style="color: #8891a8; text-align: center; padding: 20px;">Файлов пока нет</li>
+            <li style="color: #8891a8; text-align: center; padding: 20px;">Здесь появятся ваши файлы после загрузки</li>
         </ul>
     </div>
 
-    <footer>
-        PhotoChat
-    </footer>
+    <footer>PhotoChat &copy; 2024. Cloud Storage.</footer>
 
     <script>
+        // =========================================================================
+        // ВАЖНО: ВСТАВЬТЕ СЮДА ВАШ URL ОТ CLOUDFLARE WORKER!
+        // Пример: 'https://cloudru-storage-api.ваш-ник.workers.dev'
+        // =========================================================================
+        const WORKER_API_URL = 'https://little-math-17f9.vitalijkosak026.workers.dev'; 
+        
         const fileInput = document.getElementById('fileInput');
         const uploadZone = document.getElementById('uploadZone');
         const fileList = document.getElementById('fileList');
-        const progressText = document.getElementById('progressText');
+        const progressContainer = document.getElementById('progressContainer');
+        const progressBar = document.getElementById('progressBar');
 
-        // Открытие проводника по клику
-        uploadZone.addEventListener('click', () => fileInput.click());
+        // Локальное хранилище для списка файлов
+        const storageKey = 'photochat_files';
 
-        // Обработка Drag & Drop
-        uploadZone.addEventListener('dragover', (e) => {
-            e.preventDefault();
-            uploadZone.classList.add('dragover');
-        });
-        uploadZone.addEventListener('dragleave', (e) => {
-            e.preventDefault();
-            uploadZone.classList.remove('dragover');
-        });
-        uploadZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length > 0) {
-                uploadFile(e.dataTransfer.files[0]);
-            }
-        });
+        function getSavedFiles() {
+            return JSON.parse(localStorage.getItem(storageKey) || '[]');
+        }
+        function saveFile(name, key) {
+            const files = getSavedFiles();
+            files.unshift({ name, key, date: new Date().toLocaleString() });
+            localStorage.setItem(storageKey, JSON.stringify(files));
+        }
 
-        // Выбор файла через инпут
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) {
-                uploadFile(e.target.files[0]);
-            }
-        });
-
-        // Основная функция загрузки
-        async function uploadFile(file) {
-            // Ограничение на размер (Catbox - 200МБ, Litterbox - 1ГБ)
-            const isLargeFile = file.size > 200 * 1024 * 1024;
+        // Отрисовка списка
+        function renderFiles() {
+            const files = getSavedFiles();
+            fileList.innerHTML = '';
             
-            if (isLargeFile && file.size > 1024 * 1024 * 1024) {
-                alert('Файл слишком большой! Максимум 1 ГБ.');
+            if (files.length === 0) {
+                fileList.innerHTML = '<li style="color: #8891a8; text-align: center; padding: 20px;">Здесь появятся ваши файлы после загрузки</li>';
                 return;
             }
 
-            // Выбираем API в зависимости от размера
-            const apiUrl = isLargeFile 
-                ? 'https://litterbox.catbox.moe/resources/internals/api.php' 
-                : 'https://catbox.moe/user/api.php';
+            files.forEach(file => {
+                const li = document.createElement('li');
+                li.className = 'file-item';
+                const isImage = /\.(jpeg|jpg|gif|png|webp)$/i.test(file.name);
+                const icon = isImage ? '🖼️' : '📄';
 
-            const formData = new FormData();
-            formData.append('reqtype', 'fileupload');
-            
-            if (isLargeFile) {
-                formData.append('time', '72h'); // Временное хранение 72 часа для больших файлов
-            }
-            
-            formData.append('fileToUpload', file);
+                li.innerHTML = `
+                    <div class="file-info">
+                        <span style="font-size: 20px;">${icon}</span>
+                        <span class="file-name" title="${file.name}">${file.name}</span>
+                    </div>
+                    <div class="file-actions">
+                        <a href="#" onclick="downloadFile('${file.key}'); return false;">Скачать</a>
+                    </div>
+                `;
+                fileList.appendChild(li);
+            });
+        }
 
-            // Показываем загрузку
-            progressText.style.display = 'block';
-            uploadZone.style.opacity = '0.5';
-            uploadZone.style.pointerEvents = 'none';
+        // Клик по зоне
+        uploadZone.addEventListener('click', () => fileInput.click());
+        
+        // Drag & Drop
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) uploadFile(e.dataTransfer.files[0]);
+        });
+
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) uploadFile(e.target.files[0]);
+        });
+
+        // Загрузка файла
+        async function uploadFile(file) {
+            if (file.size > 50 * 1024 * 1024) return alert('Файл больше 50 МБ запрещен');
+
+            progressContainer.style.display = 'block';
+            progressBar.style.width = '0%';
 
             try {
-                const response = await fetch(apiUrl, {
-                    method: 'POST',
-                    body: formData
-                });
+                // 1. Получаем ссылку у Worker'а
+                const res = await fetch(`${WORKER_API_URL}/api/upload-url?filename=${encodeURIComponent(file.name)}&contentType=${encodeURIComponent(file.type)}`);
+                
+                if (!res.ok) throw new Error('Ошибка сервера: ' + res.status);
+                
+                const { uploadUrl, fileKey } = await res.json();
 
-                const fileUrl = await response.text(); // API возвращает просто ссылку текстом
+                // 2. Загружаем напрямую в Cloud.ru по полученной ссылке
+                const xhr = new XMLHttpRequest();
+                xhr.open('PUT', uploadUrl, true);
+                
+                // ВАЖНО: Content-Type должен совпадать с тем, что отправлен в Worker
+                xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
 
-                if (fileUrl.startsWith('http')) {
-                    // Добавляем файл в список
-                    addFileToList(file.name, fileUrl, isLargeFile);
-                } else {
-                    alert('Ошибка при загрузке: ' + fileUrl);
-                }
+                xhr.upload.onprogress = (event) => {
+                    if (event.lengthComputable) {
+                        const percent = (event.loaded / event.total) * 100;
+                        progressBar.style.width = percent + '%';
+                    }
+                };
+
+                xhr.onload = () => {
+                    if (xhr.status === 200) {
+                        progressBar.style.width = '100%';
+                        setTimeout(() => { progressContainer.style.display = 'none'; }, 1000);
+                        
+                        // Сохраняем в список
+                        saveFile(file.name, fileKey);
+                        renderFiles();
+                    } else {
+                        alert('Ошибка загрузки в облако. Проверьте CORS в Cloud.ru.');
+                        progressContainer.style.display = 'none';
+                    }
+                };
+                
+                xhr.onerror = () => {
+                    alert('Сетевая ошибка при загрузке в облако');
+                    progressContainer.style.display = 'none';
+                };
+
+                xhr.send(file);
 
             } catch (error) {
-                console.error(error);
-                alert('Сетевая ошибка. Не удалось связаться с сервером хранения.');
+                alert('Ошибка: ' + error.message);
+                progressContainer.style.display = 'none';
             } finally {
-                // Возвращаем интерфейс в исходное состояние
-                progressText.style.display = 'none';
-                uploadZone.style.opacity = '1';
-                uploadZone.style.pointerEvents = 'auto';
-                fileInput.value = ''; // Сбрасываем инпут
+                fileInput.value = '';
             }
         }
 
-        // Функция для добавления файла в HTML-список
-        function addFileToList(originalName, url, isTemp) {
-            // Удаляем заглушку "Файлов пока нет", если она есть
-            if (fileList.children.length === 1 && fileList.children[0].style.textAlign === 'center') {
-                fileList.innerHTML = '';
+        // Скачивание файла
+        async function downloadFile(fileKey) {
+            try {
+                // Запрашиваем у Worker'а ссылку на скачивание
+                const res = await fetch(`${WORKER_API_URL}/api/download-url?key=${encodeURIComponent(fileKey)}`);
+                
+                if (!res.ok) throw new Error('Не удалось получить ссылку');
+                
+                const { downloadUrl } = await res.json();
+                window.open(downloadUrl, '_blank');
+            } catch (error) {
+                alert('Ошибка скачивания: ' + error.message);
             }
-
-            const li = document.createElement('li');
-            li.className = 'file-item';
-
-            // Иконка в зависимости от типа
-            const isImage = /\.(jpeg|jpg|gif|png|webp)$/i.test(originalName);
-            const icon = isImage ? '🖼️' : '📄';
-            
-            // Метка для временных файлов
-            const badge = isTemp ? ' <small style="color:#e11d48;">(временный)</small>' : '';
-
-            li.innerHTML = `
-                <div class="file-info">
-                    <span style="font-size: 20px;">${icon}</span>
-                    <span class="file-name" title="${originalName}">${originalName}${badge}</span>
-                </div>
-                <div class="file-actions">
-                    <a href="${url}" target="_blank">Открыть</a>
-                </div>
-            `;
-
-            // Добавляем в начало списка (сверху)
-            fileList.prepend(li);
         }
+
+        // Инициализация при запуске
+        renderFiles();
     </script>
 </body>
 </html>
