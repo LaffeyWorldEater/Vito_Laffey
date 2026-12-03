@@ -283,14 +283,16 @@
 
   // ---------- SPA routing по hash ----------
   function parseHash() {
-    const m = location.hash.match(/^#\/u\/([A-Za-z0-9_\-]+)$/);
-    return m ? decodeURIComponent(m[1]) : null;
-  }
+  const m = location.hash.match(/^#\/u\/(.+)$/);
+  if (!m) return null;
+  try { return decodeURIComponent(m[1]); } catch { return m[1]; }
+}
 
-  function navigate(u) {
-    const key = peerKey(u);
-    location.hash = '#/u/' + encodeURIComponent(key);
-  }
+function navigate(u) {
+  const h = '#/u/' + encodeURIComponent(peerKey(u));
+  if (location.hash === h) applyRoute();
+  else location.hash = h;
+}
 
   async function applyRoute() {
     const key = parseHash();
