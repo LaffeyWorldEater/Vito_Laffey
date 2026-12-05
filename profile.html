@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Профиль — PhotoChat</title>
+  <link rel="stylesheet" href="PhotoStyle.css">
+</head>
+<body>
+  <div class="Sdvig1">
+    <div class="profile-header">
+      <div class="profile-avatar" id="avatar">👤</div>
+      <h1 id="owner">…</h1>
+      <p class="profile-email" id="email"></p>
+    </div>
+
+    <h2>Фотографии</h2>
+    <div class="photo-grid" id="grid"></div>
+    <p class="empty" id="status">Загрузка…</p>
+  </div>
+
+  <div id="bokove_paneli">
+    <aside class="sidebar-left">
+      <ul><li><a href="index.html">Главная</a></li></ul>
+    </aside>
+    <aside class="sidebar-right">
+      <ul><li><a href="account.html">Личный кабинет</a></li></ul>
+    </aside>
+  </div>
+
+  <footer>PhotoChat</footer>
+
+  <script>
+    const API = 'https://little-math-17f9.vitalijkosak026.workers.dev';
+    const username = new URLSearchParams(location.search).get('u');
+    const grid = document.getElementById('grid');
+    const statusEl = document.getElementById('status');
+
+    if (!username) {
+      statusEl.textContent = 'Не указан пользователь. Нужна ссылка вида profile.html?u=имя';
+    } else {
+      document.getElementById('owner').textContent = username;
+      load();
+    }
+
+    async function load() {
+      try {
+        const res = await fetch(`${API}/api/photos/${encodeURIComponent(username)}`);
+        const { photos } = await res.json();
+
+        if (!photos || !photos.length) { statusEl.textContent = 'Пока нет фотографий'; return; }
+
+        const withUrls = await Promise.all(photos.map(async p => {
+          try {
+            const r = await fetch(`${API}/api/download-url?key=${encodeURIComponent(p.key)}`);
+            const { downloadUrl } = await r.json();
+            return { ...p, url: downloadUrl };
+          } catch { return { ...p, url: null }; }
+        }));
+
+        grid.innerHTML = '';
+        for (const p of withUrls) {
+          const isImage = /\.(jpeg|jpg|gif|png|webp)$/i.test(p.name);
+          const card = document.createElement('div');
+          card.className = 'photo-card';
+          card.innerHTML = isImage && p.url
+            ? `<a href="${p.url}" target="_blank"><img class="photo-thumb" src="${p.url}" alt="${p.name}" loading="lazy"></a>
+               <div class="photo-name">${p.name}</div>`
+            : `<div class="photo-file">📄 <a href="${p.url || '#'}" target="_blank">${p.name}</a></div>`;
+          grid.appendChild(card);
+        }
+        statusEl.textContent = '';
+      } catch (e) {
+        statusEl.textContent = 'Ошибка: ' + e.message;
+      }
+    }
+  </script>
+</body>
+</html>
