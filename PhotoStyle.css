@@ -492,3 +492,120 @@ footer {
   .chat-sidebar { max-height: 42vh; }
   .chat-main { max-height: 70vh; }
 }
+/* ===== СТИЛИ ХРАНИЛИЩА (добавлены из storage.html) ===== */
+.storage-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+}
+
+.upload-zone {
+    border: 2px dashed rgba(124, 140, 248, 0.4);
+    background: #fbfbff;
+    border-radius: 16px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    margin-bottom: 20px;
+}
+
+.upload-zone:hover,
+.upload-zone.dragover {
+    background: #f5f6ff;
+    border-color: #7c8cf8;
+}
+
+.upload-zone .icon {
+    font-size: 40px;
+    margin-bottom: 10px;
+}
+
+.upload-zone p {
+    margin: 0;
+    color: #5b6ee1;
+    font-weight: 500;
+}
+
+.upload-zone small {
+    display: block;
+    color: #8891a8;
+    margin-top: 6px;
+    font-size: 12px;
+}
+
+.progress-container {
+    width: 100%;
+    background: #e0e7ff;
+    border-radius: 10px;
+    height: 10px;
+    margin-bottom: 20px;
+    display: none;
+}
+
+.progress-bar {
+    height: 100%;
+    background: linear-gradient(135deg, #7c8cf8, #6ec6e0);
+    border-radius: 10px;
+    width: 0%;
+    transition: width 0.3s;
+}
+
+.file-list {
+    list-style: none;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.file-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: #fbfbff;
+    border: 1px solid rgba(99, 102, 241, 0.15);
+    padding: 12px 18px;
+    border-radius: 12px;
+    transition: background 0.2s;
+}
+
+.file-item:hover {
+    background: #f5f6ff;
+}
+
+.file-info {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    overflow: hidden;
+}
+
+.file-name {
+    font-weight: 500;
+    color: #2f3a4a;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 400px;
+}
+
+.file-actions a {
+    background: #eef2ff;
+    padding: 6px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #5b6ee1;
+    text-decoration: none;
+    transition: background 0.2s;
+    border: none;
+    cursor: pointer;
+}
+
+.file-actions a:hover {
+    background: #e0e7ff;
+    text-decoration: none;
+}
