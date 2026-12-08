@@ -4,25 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>PhotoChat — Облачное хранилище</title>
-    <style>
-        /* Ваши оригинальные стили */
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        body { font-family: "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 45%, #ecfeff 100%); background-attachment: fixed; color: #2f3a4a; min-height: 100vh; padding: 32px 20px; }
-        .Sdvig1 { background: #ffffff; border-radius: 20px; padding: 36px 40px; max-width: 900px; margin: 0 auto 28px; border: 1px solid rgba(99, 102, 241, 0.12); box-shadow: 0 10px 30px rgba(99, 102, 241, 0.10); }
-        h1 { color: #4b56a8; font-size: 28px; margin-bottom: 18px; }
-        h2 { color: #4b56a8; font-size: 21px; margin-top: 26px; margin-bottom: 10px; }
-        .storage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-        a { color: #5b6ee1; text-decoration: none; font-weight: 500; }
-        a:hover { text-decoration: underline; }
-        .upload-zone { border: 2px dashed rgba(124, 140, 248, 0.4); background: #fbfbff; border-radius: 16px; padding: 40px 20px; text-align: center; cursor: pointer; margin-bottom: 20px; transition: all 0.3s; }
-        .upload-zone:hover { background: #f5f6ff; border-color: #7c8cf8; }
-        .progress-container { width: 100%; background: #e0e7ff; border-radius: 10px; height: 10px; margin-bottom: 20px; display: none; }
-        .progress-bar { height: 100%; background: linear-gradient(135deg, #7c8cf8, #6ec6e0); border-radius: 10px; width: 0%; transition: width 0.3s; }
-        .file-list { list-style: none; display: flex; flex-direction: column; gap: 10px; }
-        .file-item { display: flex; justify-content: space-between; align-items: center; background: #fbfbff; border: 1px solid rgba(99, 102, 241, 0.15); padding: 12px 18px; border-radius: 12px; }
-        .file-actions a { background: #eef2ff; padding: 6px 14px; border-radius: 8px; font-size: 14px; font-weight: 600; color: #5b6ee1; }
-        .warning { color: #b91c1c; background: #fee2e2; padding: 12px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; border: 1px solid #fca5a5; }
-    </style>
+    <link rel="stylesheet" href="PhotoStyle.css">
 </head>
 <body>
 
@@ -30,146 +12,175 @@
         <div class="storage-header">
             <h1>Облачное хранилище</h1>
             <a href="account.html">← В личный кабинет</a>
+            <a href="profiles.html" style="margin-left:12px;">Все профили →</a>
         </div>
 
-        <div class="warning">
-            ⚠️ Важно: файлы сохраняются прямо в ваш репозиторий GitHub.
-        </div>
+        <p>Безопасное хранилище на базе Cloud.ru. Файлы загружаются напрямую в облако.</p>
 
         <input type="file" id="fileInput" style="display: none;">
+        
         <div class="upload-zone" id="uploadZone">
-            <div style="font-size: 40px;">☁️</div>
-            <p>Нажмите сюда, чтобы выбрать файл</p>
-            <small style="color: #8891a8;">Максимальный размер: 50 МБ</small>
+            <div class="icon">☁️</div>
+            <p>Нажмите сюда или перетащите файл</p>
+            <small>Максимальный размер файла: 50 МБ</small>
         </div>
 
         <div class="progress-container" id="progressContainer">
             <div class="progress-bar" id="progressBar"></div>
         </div>
 
-        <h2>Загруженные файлы</h2>
+        <h2>Ваши файлы</h2>
         <ul class="file-list" id="fileList">
-            <li style="color: #8891a8; text-align: center; padding: 20px;">Список пуст</li>
+            <li style="color: #8891a8; text-align: center; padding: 20px;">Здесь появятся ваши файлы после загрузки</li>
         </ul>
     </div>
 
+    <footer>PhotoChat &copy; 2024. Cloud Storage.</footer>
+
     <script>
         // =========================================================================
-        // 1. НАСТРОЙКИ GITHUB (ВСТАВЬТЕ СВОИ ДАННЫЕ)
+        // ВАЖНО: ВСТАВЬТЕ СЮДА ВАШ URL ОТ CLOUDFLARE WORKER!
+        // Пример: 'https://cloudru-storage-api.ваш-ник.workers.dev'
         // =========================================================================
+        const WORKER_API_URL = 'https://little-math-17f9.vitalijkosak026.workers.dev'; 
         
-        // ВАЖНО: Токен должен быть в одинарных кавычках!
-        const GITHUB_TOKEN = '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'; 
-        
-        const REPO_OWNER = 'LaffeyWorldEater'; // Ваш ник
-        const REPO_NAME = 'Vito_Laffey';       // Имя репозитория
-        const UPLOAD_DIR = 'uploads';          // Папка в репозитории
-        
-        // =========================================================================
-
         const fileInput = document.getElementById('fileInput');
         const uploadZone = document.getElementById('uploadZone');
         const fileList = document.getElementById('fileList');
         const progressContainer = document.getElementById('progressContainer');
         const progressBar = document.getElementById('progressBar');
 
-        // Работа с локальным хранилищем (чтобы список не пропадал)
-        function getSavedFiles() { return JSON.parse(localStorage.getItem('github_files') || '[]'); }
-        function saveFile(name, url) {
+        // Локальное хранилище для списка файлов
+        const storageKey = 'photochat_files';
+
+        function getSavedFiles() {
+            return JSON.parse(localStorage.getItem(storageKey) || '[]');
+        }
+        function saveFile(name, key) {
             const files = getSavedFiles();
-            files.unshift({ name, url });
-            localStorage.setItem('github_files', JSON.stringify(files));
+            files.unshift({ name, key, date: new Date().toLocaleString() });
+            localStorage.setItem(storageKey, JSON.stringify(files));
         }
 
         // Отрисовка списка
         function renderFiles() {
             const files = getSavedFiles();
-            fileList.innerHTML = files.length === 0 ? '<li style="color: #8891a8; text-align: center; padding: 20px;">Список пуст</li>' : '';
+            fileList.innerHTML = '';
             
+            if (files.length === 0) {
+                fileList.innerHTML = '<li style="color: #8891a8; text-align: center; padding: 20px;">Здесь появятся ваши файлы после загрузки</li>';
+                return;
+            }
+
             files.forEach(file => {
                 const li = document.createElement('li');
                 li.className = 'file-item';
+                const isImage = /\.(jpeg|jpg|gif|png|webp)$/i.test(file.name);
+                const icon = isImage ? '🖼️' : '📄';
+
                 li.innerHTML = `
-                    <div style="display: flex; gap: 10px; align-items: center;">
-                        <span>📄</span>
-                        <span>${file.name}</span>
+                    <div class="file-info">
+                        <span style="font-size: 20px;">${icon}</span>
+                        <span class="file-name" title="${file.name}">${file.name}</span>
                     </div>
                     <div class="file-actions">
-                        <a href="${file.url}" target="_blank">Открыть</a>
+                        <a href="#" onclick="downloadFile('${file.key}'); return false;">Скачать</a>
                     </div>
                 `;
                 fileList.appendChild(li);
             });
         }
 
-        // Клик по зоне загрузки
+        // Клик по зоне
         uploadZone.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => { 
-            if (e.target.files.length > 0) uploadFile(e.target.files[0]); 
+        
+        // Drag & Drop
+        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
+        uploadZone.addEventListener('dragleave', (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); });
+        uploadZone.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadZone.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) uploadFile(e.dataTransfer.files[0]);
         });
 
-        // Основная функция загрузки
+        fileInput.addEventListener('change', (e) => {
+            if (e.target.files.length > 0) uploadFile(e.target.files[0]);
+        });
+
+        // Загрузка файла
         async function uploadFile(file) {
-            if (file.size > 50 * 1024 * 1024) return alert('Файл больше 50 МБ запрещен GitHub API');
+            if (file.size > 50 * 1024 * 1024) return alert('Файл больше 50 МБ запрещен');
 
             progressContainer.style.display = 'block';
-            progressBar.style.width = '10%';
+            progressBar.style.width = '0%';
 
-            const reader = new FileReader();
-            
-            reader.onload = async () => {
-                try {
-                    // Конвертируем файл в Base64 (убираем префикс data:image/...)
-                    const base64Content = reader.result.split(',')[1];
-                    
-                    // Формируем безопасное имя файла (заменяем пробелы)
-                    const safeName = file.name.replace(/\s+/g, '_');
-                    const fileName = `${Date.now()}-${safeName}`;
-                    const filePath = `${UPLOAD_DIR}/${fileName}`;
-                    
-                    progressBar.style.width = '50%';
+            try {
+                // 1. Получаем ссылку у Worker'а
+                const res = await fetch(`${WORKER_API_URL}/api/upload-url?filename=${encodeURIComponent(file.name)}&contentType=${encodeURIComponent(file.type)}`);
+                
+                if (!res.ok) throw new Error('Ошибка сервера: ' + res.status);
+                
+                const { uploadUrl, fileKey } = await res.json();
 
-                    // Отправляем запрос в GitHub API
-                    const response = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}`, {
-                        method: 'PUT',
-                        headers: {
-                            // Используем Bearer вместо token (современный стандарт GitHub)
-                            'Authorization': `Bearer ${GITHUB_TOKEN}`, 
-                            'Accept': 'application/vnd.github.v3+json',
-                            'Content-Type': 'application/json',
-                        },
-                        body: JSON.stringify({
-                            message: `Upload ${fileName}`,
-                            content: base64Content
-                        })
-                    });
+                // 2. Загружаем напрямую в Cloud.ru по полученной ссылке
+                const xhr = new XMLHttpRequest();
+                xhr.open('PUT', uploadUrl, true);
+                
+                // ВАЖНО: Content-Type должен совпадать с тем, что отправлен в Worker
+                xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
 
-                    const data = await response.json();
+                xhr.upload.onprogress = (event) => {
+                    if (event.lengthComputable) {
+                        const percent = (event.loaded / event.total) * 100;
+                        progressBar.style.width = percent + '%';
+                    }
+                };
 
-                    if (response.ok) {
+                xhr.onload = () => {
+                    if (xhr.status === 200) {
                         progressBar.style.width = '100%';
                         setTimeout(() => { progressContainer.style.display = 'none'; }, 1000);
                         
-                        // Получаем прямую ссылку на файл
-                        const downloadUrl = data.content.download_url;
-                        saveFile(file.name, downloadUrl);
+                        // Сохраняем в список
+                        saveFile(file.name, fileKey);
                         renderFiles();
                     } else {
-                        throw new Error(data.message || 'Ошибка GitHub API. Проверьте токен и права (repo).');
+                        alert('Ошибка загрузки в облако. Проверьте CORS в Cloud.ru.');
+                        progressContainer.style.display = 'none';
                     }
-
-                } catch (error) {
-                    alert('Ошибка загрузки: ' + error.message);
+                };
+                
+                xhr.onerror = () => {
+                    alert('Сетевая ошибка при загрузке в облако');
                     progressContainer.style.display = 'none';
-                } finally {
-                    fileInput.value = ''; // Сброс инпута
-                }
-            };
+                };
 
-            reader.readAsDataURL(file);
+                xhr.send(file);
+
+            } catch (error) {
+                alert('Ошибка: ' + error.message);
+                progressContainer.style.display = 'none';
+            } finally {
+                fileInput.value = '';
+            }
         }
 
-        // Инициализация
+        // Скачивание файла
+        async function downloadFile(fileKey) {
+            try {
+                // Запрашиваем у Worker'а ссылку на скачивание
+                const res = await fetch(`${WORKER_API_URL}/api/download-url?key=${encodeURIComponent(fileKey)}`);
+                
+                if (!res.ok) throw new Error('Не удалось получить ссылку');
+                
+                const { downloadUrl } = await res.json();
+                window.open(downloadUrl, '_blank');
+            } catch (error) {
+                alert('Ошибка скачивания: ' + error.message);
+            }
+        }
+
+        // Инициализация при запуске
         renderFiles();
     </script>
 </body>
