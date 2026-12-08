@@ -3,15 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PhotoChat — Облачное хранилище (GitHub)</title>
+    <title>PhotoChat — Облачное хранилище</title>
     <style>
+        /* Ваши оригинальные стили */
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body { font-family: "Segoe UI", Roboto, sans-serif; background: linear-gradient(135deg, #eef2ff 0%, #f5f3ff 45%, #ecfeff 100%); background-attachment: fixed; color: #2f3a4a; min-height: 100vh; padding: 32px 20px; }
         .Sdvig1 { background: #ffffff; border-radius: 20px; padding: 36px 40px; max-width: 900px; margin: 0 auto 28px; border: 1px solid rgba(99, 102, 241, 0.12); box-shadow: 0 10px 30px rgba(99, 102, 241, 0.10); }
         h1 { color: #4b56a8; font-size: 28px; margin-bottom: 18px; }
         h2 { color: #4b56a8; font-size: 21px; margin-top: 26px; margin-bottom: 10px; }
         .storage-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; }
-        a { color: #5b6ee1; text-decoration: none; }
+        a { color: #5b6ee1; text-decoration: none; font-weight: 500; }
+        a:hover { text-decoration: underline; }
         .upload-zone { border: 2px dashed rgba(124, 140, 248, 0.4); background: #fbfbff; border-radius: 16px; padding: 40px 20px; text-align: center; cursor: pointer; margin-bottom: 20px; transition: all 0.3s; }
         .upload-zone:hover { background: #f5f6ff; border-color: #7c8cf8; }
         .progress-container { width: 100%; background: #e0e7ff; border-radius: 10px; height: 10px; margin-bottom: 20px; display: none; }
@@ -31,21 +33,21 @@
         </div>
 
         <div class="warning">
-            ⚠️ Внимание: этот метод использует ваш личный токен GitHub. Никогда не выкладывайте этот код в открытый доступ, если не хотите потерять репозиторий.
+            ⚠️ Важно: файлы сохраняются прямо в ваш репозиторий GitHub.
         </div>
 
         <input type="file" id="fileInput" style="display: none;">
         <div class="upload-zone" id="uploadZone">
             <div style="font-size: 40px;">☁️</div>
-            <p>Нажмите сюда или перетащите файл</p>
-            <small style="color: #8891a8;">Максимальный размер файла: 50 МБ</small>
+            <p>Нажмите сюда, чтобы выбрать файл</p>
+            <small style="color: #8891a8;">Максимальный размер: 50 МБ</small>
         </div>
 
         <div class="progress-container" id="progressContainer">
             <div class="progress-bar" id="progressBar"></div>
         </div>
 
-        <h2>Ваши файлы</h2>
+        <h2>Загруженные файлы</h2>
         <ul class="file-list" id="fileList">
             <li style="color: #8891a8; text-align: center; padding: 20px;">Список пуст</li>
         </ul>
@@ -53,12 +55,15 @@
 
     <script>
         // =========================================================================
-        // НАСТРОЙКИ GITHUB (ЗАМЕНИТЕ НА СВОИ ДАННЫЕ)
+        // 1. НАСТРОЙКИ GITHUB (ВСТАВЬТЕ СВОИ ДАННЫЕ)
         // =========================================================================
-        const GITHUB_TOKEN = 'ВАШ_ТОКЕН_GHP_...'; // Вставьте токен из Шага 1
-        const REPO_OWNER = 'LaffeyWorldEater';    // Ваш никнейм на GitHub
-        const REPO_NAME = 'Vito_Laffey';          // Название репозитория
-        const UPLOAD_DIR = 'uploads';             // Папка, куда будут сохраняться файлы
+        
+        // ВАЖНО: Токен должен быть в одинарных кавычках!
+        const GITHUB_TOKEN = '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'; 
+        
+        const REPO_OWNER = 'LaffeyWorldEater'; // Ваш ник
+        const REPO_NAME = 'Vito_Laffey';       // Имя репозитория
+        const UPLOAD_DIR = 'uploads';          // Папка в репозитории
         
         // =========================================================================
 
@@ -68,7 +73,7 @@
         const progressContainer = document.getElementById('progressContainer');
         const progressBar = document.getElementById('progressBar');
 
-        // Запоминаем файлы в браузере (чтобы они не пропадали при перезагрузке)
+        // Работа с локальным хранилищем (чтобы список не пропадал)
         function getSavedFiles() { return JSON.parse(localStorage.getItem('github_files') || '[]'); }
         function saveFile(name, url) {
             const files = getSavedFiles();
@@ -97,27 +102,29 @@
             });
         }
 
-        // Клик по зоне
+        // Клик по зоне загрузки
         uploadZone.addEventListener('click', () => fileInput.click());
-        fileInput.addEventListener('change', (e) => { if (e.target.files.length > 0) uploadFile(e.target.files[0]); });
+        fileInput.addEventListener('change', (e) => { 
+            if (e.target.files.length > 0) uploadFile(e.target.files[0]); 
+        });
 
-        // Загрузка файла
+        // Основная функция загрузки
         async function uploadFile(file) {
             if (file.size > 50 * 1024 * 1024) return alert('Файл больше 50 МБ запрещен GitHub API');
 
             progressContainer.style.display = 'block';
             progressBar.style.width = '10%';
 
-            // Читаем файл и конвертируем в Base64
             const reader = new FileReader();
             
             reader.onload = async () => {
                 try {
-                    // Убираем префикс data:image/jpeg;base64, и оставляем только сам код
+                    // Конвертируем файл в Base64 (убираем префикс data:image/...)
                     const base64Content = reader.result.split(',')[1];
                     
-                    // Формируем уникальное имя файла
-                    const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '_')}`;
+                    // Формируем безопасное имя файла (заменяем пробелы)
+                    const safeName = file.name.replace(/\s+/g, '_');
+                    const fileName = `${Date.now()}-${safeName}`;
                     const filePath = `${UPLOAD_DIR}/${fileName}`;
                     
                     progressBar.style.width = '50%';
@@ -126,7 +133,8 @@
                     const response = await fetch(`https://api.github.com/repos/${REPO_OWNER}/${REPO_NAME}/contents/${filePath}`, {
                         method: 'PUT',
                         headers: {
-                            'Authorization': `token ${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}`,
+                            // Используем Bearer вместо token (современный стандарт GitHub)
+                            'Authorization': `Bearer ${GITHUB_TOKEN}`, 
                             'Accept': 'application/vnd.github.v3+json',
                             'Content-Type': 'application/json',
                         },
@@ -142,19 +150,19 @@
                         progressBar.style.width = '100%';
                         setTimeout(() => { progressContainer.style.display = 'none'; }, 1000);
                         
-                        // GitHub возвращает прямую ссылку на скачивание
+                        // Получаем прямую ссылку на файл
                         const downloadUrl = data.content.download_url;
                         saveFile(file.name, downloadUrl);
                         renderFiles();
                     } else {
-                        throw new Error(data.message || 'Ошибка GitHub API');
+                        throw new Error(data.message || 'Ошибка GitHub API. Проверьте токен и права (repo).');
                     }
 
                 } catch (error) {
                     alert('Ошибка загрузки: ' + error.message);
                     progressContainer.style.display = 'none';
                 } finally {
-                    fileInput.value = '';
+                    fileInput.value = ''; // Сброс инпута
                 }
             };
 
