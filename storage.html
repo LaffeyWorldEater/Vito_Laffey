@@ -3,185 +3,114 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PhotoChat — Облачное хранилище</title>
-    <link rel="stylesheet" href="PhotoStyle.css">
+    <title>PhotoChat — Облачное хранилище (Cloud.ru Прямая загрузка)</title>
+    <style>
+        /* Ваши стили (сокращенно, чтобы страница выглядела знакомо) */
+        body { font-family: "Segoe UI", sans-serif; background: #f5f3ff; padding: 40px; }
+        .Sdvig1 { max-width: 800px; margin: 0 auto; background: white; padding: 36px 40px; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        h1 { color: #4b56a8; margin-bottom: 20px; }
+        .upload-zone { border: 2px dashed #7c8cf8; padding: 40px; text-align: center; border-radius: 16px; cursor: pointer; margin-bottom: 20px; background: #fbfbff; }
+        .upload-zone:hover { background: #f0f4ff; }
+        .progress-bar { height: 10px; background: linear-gradient(135deg, #7c8cf8, #6ec6e0); width: 0%; border-radius: 10px; transition: width 0.3s; display: none; margin-bottom: 20px; }
+        .warning { color: #b91c1c; font-weight: bold; background: #fee2e2; padding: 10px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+    </style>
 </head>
 <body>
 
     <div class="Sdvig1">
-        <div class="storage-header">
-            <h1>Облачное хранилище</h1>
-            <a href="account.html">← В личный кабинет</a>
-            <a href="profiles.html" style="margin-left:12px;">Все профили →</a>
+        <h1>Облачное хранилище</h1>
+        
+        <div class="warning">
+            ⚠️ Внимание: этот метод небезопасен для публичного сайта! Ключи видны в коде.
         </div>
-
-        <p>Безопасное хранилище на базе Cloud.ru. Файлы загружаются напрямую в облако.</p>
 
         <input type="file" id="fileInput" style="display: none;">
-        
         <div class="upload-zone" id="uploadZone">
-            <div class="icon">☁️</div>
-            <p>Нажмите сюда или перетащите файл</p>
-            <small>Максимальный размер файла: 50 МБ</small>
+            <div style="font-size: 40px;">☁️</div>
+            <p>Нажмите сюда, чтобы выбрать файл</p>
         </div>
-
-        <div class="progress-container" id="progressContainer">
-            <div class="progress-bar" id="progressBar"></div>
-        </div>
-
-        <h2>Ваши файлы</h2>
-        <ul class="file-list" id="fileList">
-            <li style="color: #8891a8; text-align: center; padding: 20px;">Здесь появятся ваши файлы после загрузки</li>
-        </ul>
+        
+        <div class="progress-bar" id="progressBar"></div>
+        <div id="result" style="margin-top: 20px; word-break: break-all;"></div>
     </div>
 
-    <footer>PhotoChat &copy; 2024. Cloud Storage.</footer>
+    <!-- Подключаем библиотеку aws4fetch напрямую с CDN -->
+    <script type="module">
+        import { AwsClient } from 'https://esm.sh/aws4fetch@1.0.20';
 
-    <script>
         // =========================================================================
-        // ВАЖНО: ВСТАВЬТЕ СЮДА ВАШ URL ОТ CLOUDFLARE WORKER!
-        // Пример: 'https://cloudru-storage-api.ваш-ник.workers.dev'
+        // ВАШИ ДАННЫЕ CLOUD.RU (В РЕАЛЬНОМ ПРОЕКТЕ ИХ ЗДЕСЬ БЫТЬ НЕ ДОЛЖНО!)
         // =========================================================================
-        const WORKER_API_URL = 'https://little-math-17f9.vitalijkosak026.workers.dev'; 
-        
+        // Обратите внимание: Access Key ID в Cloud.ru имеет формат "tenant_id:key_id"
+        const CLOUDRU_ACCESS_KEY = 'c962bd6a-0058-4122-9f51-9de4ab074742:a09548b4d6bfaba6f7b0caee8dcabf23'; 
+        const CLOUDRU_SECRET_KEY = 'a27d42719c5d7cadc3a41c06c95f7041';          
+        const BUCKET_NAME = 'photochat-files';                 
+        const REGION = 'ru-central-1';                         
+        const ENDPOINT = 'https://s3.cloud.ru';                
+
+        // Инициализация клиента AWS SigV4 для Cloud.ru
+        const aws = new AwsClient({
+            accessKeyId: CLOUDRU_ACCESS_KEY,
+            secretAccessKey: CLOUDRU_SECRET_KEY,
+            region: REGION,
+            service: 's3'
+        });
+
         const fileInput = document.getElementById('fileInput');
         const uploadZone = document.getElementById('uploadZone');
-        const fileList = document.getElementById('fileList');
-        const progressContainer = document.getElementById('progressContainer');
         const progressBar = document.getElementById('progressBar');
+        const resultDiv = document.getElementById('result');
 
-        // Локальное хранилище для списка файлов
-        const storageKey = 'photochat_files';
-
-        function getSavedFiles() {
-            return JSON.parse(localStorage.getItem(storageKey) || '[]');
-        }
-        function saveFile(name, key) {
-            const files = getSavedFiles();
-            files.unshift({ name, key, date: new Date().toLocaleString() });
-            localStorage.setItem(storageKey, JSON.stringify(files));
-        }
-
-        // Отрисовка списка
-        function renderFiles() {
-            const files = getSavedFiles();
-            fileList.innerHTML = '';
-            
-            if (files.length === 0) {
-                fileList.innerHTML = '<li style="color: #8891a8; text-align: center; padding: 20px;">Здесь появятся ваши файлы после загрузки</li>';
-                return;
-            }
-
-            files.forEach(file => {
-                const li = document.createElement('li');
-                li.className = 'file-item';
-                const isImage = /\.(jpeg|jpg|gif|png|webp)$/i.test(file.name);
-                const icon = isImage ? '🖼️' : '📄';
-
-                li.innerHTML = `
-                    <div class="file-info">
-                        <span style="font-size: 20px;">${icon}</span>
-                        <span class="file-name" title="${file.name}">${file.name}</span>
-                    </div>
-                    <div class="file-actions">
-                        <a href="#" onclick="downloadFile('${file.key}'); return false;">Скачать</a>
-                    </div>
-                `;
-                fileList.appendChild(li);
-            });
-        }
-
-        // Клик по зоне
         uploadZone.addEventListener('click', () => fileInput.click());
-        
-        // Drag & Drop
-        uploadZone.addEventListener('dragover', (e) => { e.preventDefault(); uploadZone.classList.add('dragover'); });
-        uploadZone.addEventListener('dragleave', (e) => { e.preventDefault(); uploadZone.classList.remove('dragover'); });
-        uploadZone.addEventListener('drop', (e) => {
-            e.preventDefault();
-            uploadZone.classList.remove('dragover');
-            if (e.dataTransfer.files.length > 0) uploadFile(e.dataTransfer.files[0]);
-        });
 
-        fileInput.addEventListener('change', (e) => {
-            if (e.target.files.length > 0) uploadFile(e.target.files[0]);
-        });
+        fileInput.addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
 
-        // Загрузка файла
-        async function uploadFile(file) {
-            if (file.size > 50 * 1024 * 1024) return alert('Файл больше 50 МБ запрещен');
+            // Генерируем уникальное имя файла
+            const uniqueFileName = `${Date.now()}-${file.name}`;
+            
+            // Формируем URL для загрузки напрямую в Cloud.ru
+            const objectUrl = `${ENDPOINT}/${BUCKET_NAME}/${uniqueFileName}`;
 
-            progressContainer.style.display = 'block';
-            progressBar.style.width = '0%';
+            progressBar.style.display = 'block';
+            progressBar.style.width = '10%';
+            resultDiv.innerHTML = 'Подготовка к загрузке...';
 
             try {
-                // 1. Получаем ссылку у Worker'а
-                const res = await fetch(`${WORKER_API_URL}/api/upload-url?filename=${encodeURIComponent(file.name)}&contentType=${encodeURIComponent(file.type)}`);
-                
-                if (!res.ok) throw new Error('Ошибка сервера: ' + res.status);
-                
-                const { uploadUrl, fileKey } = await res.json();
+                // 1. Подписываем PUT-запрос
+                // Обязательно передаем Content-Type, иначе Cloud.ru может отклонить подпись
+                const signedRequest = await aws.sign(objectUrl, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': file.type || 'application/octet-stream' },
+                    body: file
+                });
 
-                // 2. Загружаем напрямую в Cloud.ru по полученной ссылке
-                const xhr = new XMLHttpRequest();
-                xhr.open('PUT', uploadUrl, true);
-                
-                // ВАЖНО: Content-Type должен совпадать с тем, что отправлен в Worker
-                xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+                progressBar.style.width = '50%';
+                resultDiv.innerHTML = 'Загрузка в облако Cloud.ru...';
 
-                xhr.upload.onprogress = (event) => {
-                    if (event.lengthComputable) {
-                        const percent = (event.loaded / event.total) * 100;
-                        progressBar.style.width = percent + '%';
-                    }
-                };
+                // 2. Отправляем файл по подписанному запросу
+                const response = await fetch(signedRequest);
 
-                xhr.onload = () => {
-                    if (xhr.status === 200) {
-                        progressBar.style.width = '100%';
-                        setTimeout(() => { progressContainer.style.display = 'none'; }, 1000);
-                        
-                        // Сохраняем в список
-                        saveFile(file.name, fileKey);
-                        renderFiles();
-                    } else {
-                        alert('Ошибка загрузки в облако. Проверьте CORS в Cloud.ru.');
-                        progressContainer.style.display = 'none';
-                    }
-                };
-                
-                xhr.onerror = () => {
-                    alert('Сетевая ошибка при загрузке в облако');
-                    progressContainer.style.display = 'none';
-                };
-
-                xhr.send(file);
+                if (response.ok) {
+                    progressBar.style.width = '100%';
+                    // Формируем публичную ссылку (сработает, если бакет открыт на чтение)
+                    const publicUrl = `${ENDPOINT}/${BUCKET_NAME}/${uniqueFileName}`;
+                    resultDiv.innerHTML = `<span style="color: green;">Файл успешно загружен!</span><br>
+                        <a href="${publicUrl}" target="_blank">Открыть файл</a>`;
+                } else {
+                    const errText = await response.text();
+                    throw new Error(`Ошибка сервера: ${response.status} ${errText}`);
+                }
 
             } catch (error) {
-                alert('Ошибка: ' + error.message);
-                progressContainer.style.display = 'none';
+                progressBar.style.display = 'none';
+                resultDiv.innerHTML = `<span style="color: red;">Ошибка: ${error.message}</span>`;
+                console.error(error);
             } finally {
                 fileInput.value = '';
             }
-        }
-
-        // Скачивание файла
-        async function downloadFile(fileKey) {
-            try {
-                // Запрашиваем у Worker'а ссылку на скачивание
-                const res = await fetch(`${WORKER_API_URL}/api/download-url?key=${encodeURIComponent(fileKey)}`);
-                
-                if (!res.ok) throw new Error('Не удалось получить ссылку');
-                
-                const { downloadUrl } = await res.json();
-                window.open(downloadUrl, '_blank');
-            } catch (error) {
-                alert('Ошибка скачивания: ' + error.message);
-            }
-        }
-
-        // Инициализация при запуске
-        renderFiles();
+        });
     </script>
 </body>
 </html>
