@@ -292,6 +292,7 @@
             // Используем XMLHttpRequest для отображения реального прогресса загрузки
             const xhr = new XMLHttpRequest();
             xhr.open('POST', `${API_URL}/api/upload`, true);
+            xhr.setRequestHeader('serveo-skip-browser-warning', 'true');
 
             // Отслеживание прогресса
             xhr.upload.onprogress = (event) => {
